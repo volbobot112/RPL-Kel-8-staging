@@ -1217,7 +1217,7 @@ function getAllTags() {
 
 function getFilteredQuestions() {
   return appState.questions.filter(item => {
-    const matchesSearch = !appState.search || item.title.toLowerCase().includes(appState.search.toLowerCase());
+    const matchesSearch = !appState.search || item.title.toLowerCase().includes(appState.search.trim().toLowerCase());
     const matchesTag = !appState.activeTag || item.tags.includes(appState.activeTag);
     return matchesSearch && matchesTag;
   });
@@ -1694,7 +1694,7 @@ function renderHomeAdmin(user) {
   const activeTag = appState.activeTag ? appState.activeTag.toLowerCase() : null;
   const baseQuestions = appState.questions.filter(q => {
     if (activeTag && !(q.tags || []).some(t => t.toLowerCase() === activeTag)) return false;
-    if (appState.search && !q.title.toLowerCase().includes(appState.search.toLowerCase())) return false;
+    if (appState.search && !q.title.toLowerCase().includes(appState.search.trim().toLowerCase())) return false;
     return true;
   });
 
@@ -3875,16 +3875,46 @@ function aturTampilanTombol(selectorTombol, kondisiAktif, kunciDisabled = false)
   tombol.style.cursor = (kondisiAktif || !kunciDisabled) ? "pointer" : "not-allowed";
 }
 
+// Mengembalikan elemen hanya jika belum dipasangi listener
+function ambilInputBaru(elementId) {
+  const el = document.getElementById(elementId);
+  if (!el || el.dataset.terpasang) return null;
+  el.dataset.terpasang = "1";
+  return el;
+}
+
+// Memperbarui isi halaman TANPA mengganti kolom yang sedang diketik.
+// Keyboard HP menyusun kata sebelum spasi; jika kolomnya dibuat ulang, teksnya hilang.
+function perbaruiSekitarInput(elementId) {
+  const panggung = document.getElementById("view-motion-stage");
+  const wadah = document.createElement("div");
+  wadah.innerHTML = appState.view === "ask" ? renderAsk() : appState.view === "detail" ? renderDetail() : renderHome();
+  let lama = document.getElementById(elementId);
+  let baru = wadah.querySelector(`#${elementId}`);
+  if (!panggung || !lama || !baru) { render(); return; }
+
+  while (lama !== panggung) {
+    const induk = lama.parentElement;
+    while (lama.previousSibling) lama.previousSibling.remove();
+    while (lama.nextSibling) lama.nextSibling.remove();
+    while (baru.previousSibling) induk.insertBefore(baru.previousSibling, induk.firstChild);
+    while (baru.nextSibling) induk.appendChild(baru.nextSibling);
+    lama = induk;
+    baru = baru.parentElement;
+  }
+  wireInputs();
+}
+
 function wireInputs() {
-  const searchInput = document.getElementById("search-input");
+  const searchInput = ambilInputBaru("search-input");
   if (searchInput) {
     searchInput.addEventListener("input", e => {
       appState.search = e.target.value;
-      renderHomeInPlace();
+      perbaruiSekitarInput("search-input");
     });
   }
 
-  const adminLogSelect = document.getElementById("admin-log-user-select");
+  const adminLogSelect = ambilInputBaru("admin-log-user-select");
   if (adminLogSelect) {
     adminLogSelect.addEventListener("change", e => {
       appState.adminLogUserFilter = e.target.value;
@@ -3892,7 +3922,7 @@ function wireInputs() {
     });
   }
 
-  const adminAuditActionSelect = document.getElementById("admin-audit-action-select");
+  const adminAuditActionSelect = ambilInputBaru("admin-audit-action-select");
   if (adminAuditActionSelect) {
     adminAuditActionSelect.addEventListener("change", e => {
       appState.adminAuditActionFilter = e.target.value;
@@ -3900,7 +3930,7 @@ function wireInputs() {
     });
   }
 
-  const adminAuditUserSelect = document.getElementById("admin-audit-user-select");
+  const adminAuditUserSelect = ambilInputBaru("admin-audit-user-select");
   if (adminAuditUserSelect) {
     adminAuditUserSelect.addEventListener("change", e => {
       appState.adminAuditUserFilter = e.target.value;
@@ -3908,7 +3938,7 @@ function wireInputs() {
     });
   }
 
-  const answerBodyInput = document.getElementById("answer-body-input");
+  const answerBodyInput = ambilInputBaru("answer-body-input");
   if (answerBodyInput) {
     answerBodyInput.addEventListener("input", e => {
       appState.answerBody = e.target.value;
@@ -3916,29 +3946,28 @@ function wireInputs() {
     });
   }
 
-  const answerCodeInput = document.getElementById("answer-code-input");
+  const answerCodeInput = ambilInputBaru("answer-code-input");
   if (answerCodeInput) {
-    answerCodeInput.addEventListener("input", e => { appState.answerCode = e.target.value; render(); restoreFocus("answer-code-input"); });
+    answerCodeInput.addEventListener("input", e => { appState.answerCode = e.target.value; perbaruiSekitarInput("answer-code-input"); });
   }
 
-  const answerLangSelect = document.getElementById("answer-lang-select");
+  const answerLangSelect = ambilInputBaru("answer-lang-select");
   if (answerLangSelect) {
     answerLangSelect.addEventListener("change", e => { appState.answerLang = e.target.value; render(); });
   }
 
-  const askTitle = document.getElementById("ask-title");
+  const askTitle = ambilInputBaru("ask-title");
   if (askTitle) {
     askTitle.addEventListener("input", e => {
       appState.ask.title = e.target.value;
-      render();
-      restoreFocus("ask-title");
+      perbaruiSekitarInput("ask-title");
     });
   }
 
-  const askTags = document.getElementById("ask-tags");
+  const askTags = ambilInputBaru("ask-tags");
   if (askTags) askTags.addEventListener("input", e => { appState.ask.tags = e.target.value; });
 
-  const askBody = document.getElementById("ask-body");
+  const askBody = ambilInputBaru("ask-body");
   if (askBody) {
     askBody.addEventListener("input", e => {
       appState.ask.body = e.target.value;
@@ -3946,11 +3975,11 @@ function wireInputs() {
     });
   }
 
-  const askLang = document.getElementById("ask-lang");
+  const askLang = ambilInputBaru("ask-lang");
   if (askLang) askLang.addEventListener("change", e => { appState.ask.lang = e.target.value; render(); });
 
-  const askCode = document.getElementById("ask-code");
-  if (askCode) askCode.addEventListener("input", e => { appState.ask.code = e.target.value; render(); restoreFocus("ask-code"); });
+  const askCode = ambilInputBaru("ask-code");
+  if (askCode) askCode.addEventListener("input", e => { appState.ask.code = e.target.value; perbaruiSekitarInput("ask-code"); });
 }
 
 function renderHomeInPlace() {
