@@ -1325,7 +1325,7 @@ function renderHomeTutee(user) {
             <div class="stat-card-icon green">${renderIcon("checkCircle", { size: 18 })}</div>
           </div>
           <div class="stat-card-val" style="color:var(--success)">${mySolvedCount}</div>
-          <div class="stat-card-desc">Disahkan dosen, tutor, atau penanya</div>
+          <div class="stat-card-desc">Disahkan penanya, dosen, atau admin</div>
         </div>
 
         <div class="stat-card">
@@ -2067,7 +2067,7 @@ function renderHomeAdmin(user) {
               ${renderIcon("checkCircle", { size: 20, color: "var(--success)" })}
             </div>
             <div class="admin-metric-num" style="color:var(--success)">${solvedQuestions.length}</div>
-            <div class="admin-metric-desc">${appState.activeTag ? `Solusi #${escapeHtml(appState.activeTag)} sudah disahkan` : `Sudah disahkan dosen, tutor, atau penanya`}</div>
+            <div class="admin-metric-desc">${appState.activeTag ? `Solusi #${escapeHtml(appState.activeTag)} sudah disahkan` : `Sudah disahkan penanya, dosen, atau admin`}</div>
           </div>
         </div>
 
@@ -2292,7 +2292,7 @@ function renderDetail() {
     }
 
     let acceptSolutionArea = "";
-    const bolehSahkan = (milikSaya && currentUser.id !== ans.authorId) || currentUser.role === "tutor"
+    const bolehSahkan = (milikSaya && currentUser.id !== ans.authorId) || currentUser.role === "admin"
       || (currentUser.role === "dosen" && ans.verificationStatus === "verified");
     if (!ans.isAccepted && bolehSahkan && ans.verificationStatus !== "needs_revision" && ans.waktu > lanjutanTerakhir) {
       acceptSolutionArea = `
